@@ -34,18 +34,16 @@ def chat_with_evidence(case_id: UUID, request: ChatRequest, db: Session = Depend
                 ids.append(str(ev.id))
         
         if documents:
-            collection.upsert(
-                documents=documents,
-                ids=ids
-            )
-            
-            # 3. Query ChromaDB
-            results = collection.query(
-                query_texts=[request.prompt],
-                n_results=3
-            )
-            
-            retrieved_docs = results.get("documents", [[]])[0]
+            try:
+                collection.upsert(documents=documents, ids=ids)
+
+                # 3. Query ChromaDB
+                results = collection.query(query_texts=[request.prompt], n_results=3)
+                retrieved_docs = results.get("documents", [[]])[0]
+            except Exception as e:
+                # e.g. embedding model not downloaded yet (offline)
+                print(f"Retrieval failed, using stored text: {e}")
+                retrieved_docs = documents[:3]
             context_text = "\n\n".join(retrieved_docs) if retrieved_docs else "No relevant context found."
         else:
             context_text = "No text extracted from the evidence."
@@ -62,12 +60,13 @@ def chat_with_evidence(case_id: UUID, request: ChatRequest, db: Session = Depend
                 "prompt": unified_prompt,
                 "stream": False
             },
-            timeout=30.0
+            timeout=120.0
         )
         response.raise_for_status()
         data = response.json()
         return {"response": data.get("response", "")}
-    except Exception:
+    except Exception as e:
+        print(f"Ollama request failed: {e}")
         # Fallback to prevent UI crash
         return {"response": "System Error: Llama 3.2 offline"}
 

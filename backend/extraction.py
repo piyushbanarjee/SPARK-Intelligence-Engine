@@ -50,9 +50,9 @@ def extract_and_store_entities(db: Session, case_id: uuid.UUID, text: str):
         for e in parsed.get("entities", []):
             db_entity = models.Entity(
                 case_id=case_id,
-                name=e.get("name"),
-                type=e.get("type", "unknown").lower(),
-                risk=e.get("risk", "medium").lower()
+                name=e.get("name") or "unknown",
+                type=str(e.get("type") or "unknown").lower(),
+                risk=str(e.get("risk") or "medium").lower()
             )
             db.add(db_entity)
             db.flush() # Flush to assign a UUID before committing
@@ -68,7 +68,7 @@ def extract_and_store_entities(db: Session, case_id: uuid.UUID, text: str):
                     case_id=case_id,
                     source_id=id_map[source_local],
                     target_id=id_map[target_local],
-                    label=r.get("label", "RELATED_TO").upper()
+                    label=str(r.get("label") or "RELATED_TO").upper()
                 )
                 db.add(db_rel)
                 

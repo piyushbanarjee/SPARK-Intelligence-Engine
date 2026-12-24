@@ -74,8 +74,10 @@ async def create_evidence(case_id: UUID, file: UploadFile = File(...), db: Sessi
     elif filename_lower.endswith('.docx'):
         doc = docx.Document(io.BytesIO(file_bytes))
         extracted_text = "\n".join(paragraph.text for paragraph in doc.paragraphs)
-    else:
+    elif filename_lower.endswith(('.png', '.jpg', '.jpeg')):
         extracted_text = extract_text_from_image(file_bytes)
+    else:
+        raise HTTPException(status_code=400, detail="Unsupported file type")
     
     # Save Evidence
     db_evidence = models.Evidence(
